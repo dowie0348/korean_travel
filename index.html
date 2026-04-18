@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>김치, 치즈, 카프카! 여행 프로그램</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nanum Gothic',sans-serif;background:linear-gradient(135deg,#1a3a6b 0%,#0d5fa6 50%,#1a8fd1 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+
+.screen{display:none;}
+.screen.active{display:flex;align-items:center;justify-content:center;width:100%;}
+
+/* ── 입력 ── */
+#input-screen{flex-direction:column;}
+.input-card{background:rgba(255,255,255,.97);border-radius:24px;padding:48px 40px;text-align:center;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.globe-icon{font-size:72px;margin-bottom:12px;}
+.input-card h1{font-size:22px;font-weight:800;color:#1a3a6b;line-height:1.4;margin-bottom:6px;}
+.input-card p{font-size:14px;color:#666;margin-bottom:28px;}
+.input-label{font-size:15px;font-weight:700;color:#1a3a6b;margin-bottom:10px;display:block;text-align:left;}
+#name-input{width:100%;padding:14px 18px;font-size:18px;font-family:'Nanum Gothic',sans-serif;border:2px solid #d0d8e8;border-radius:12px;outline:none;color:#222;margin-bottom:8px;transition:border-color .2s;}
+#name-input:focus{border-color:#0d5fa6;}
+
+/* 이름 자동완성 드롭다운 */
+.autocomplete-wrap{position:relative;margin-bottom:16px;}
+#name-suggestions{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;border:2px solid #0d5fa6;border-top:none;border-radius:0 0 12px 12px;z-index:50;max-height:180px;overflow-y:auto;}
+.suggest-item{padding:11px 18px;font-size:15px;font-weight:700;color:#1a3a6b;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f0f4fa;}
+.suggest-item:last-child{border-bottom:none;}
+.suggest-item:hover{background:#f0f4ff;}
+.suggest-badge{font-size:11px;background:#e8f0fe;color:#0d5fa6;padding:2px 8px;border-radius:10px;font-weight:700;}
+.suggest-badge.done{background:#e8fef0;color:#1a7a40;}
+
+/* 저장된 학생 안내 */
+.saved-notice{font-size:12px;color:#0d5fa6;margin-bottom:16px;text-align:left;padding:8px 12px;background:#f0f6ff;border-radius:8px;display:none;}
+
+.primary-btn{width:100%;padding:16px;font-size:18px;font-family:'Nanum Gothic',sans-serif;font-weight:800;background:linear-gradient(135deg,#1a3a6b,#0d5fa6);color:#fff;border:none;border-radius:12px;cursor:pointer;box-shadow:0 4px 16px rgba(13,95,166,.4);transition:transform .1s,box-shadow .2s;}
+.primary-btn:hover{transform:translateY(-2px);}
+.primary-btn:active{transform:translateY(0);}
+.manage-btn{display:block;margin:14px auto 0;background:none;border:none;font-size:13px;color:#aaa;cursor:pointer;font-family:'Nanum Gothic',sans-serif;text-decoration:underline;}
+.manage-btn:hover{color:#555;}
+
+/* ── 여권 ── */
+#passport-screen{flex-direction:column;align-items:center;}
+.passport-outer{width:340px;}
+.passport-tabs{display:flex;gap:8px;margin-bottom:0;position:relative;z-index:1;}
+.ptab{flex:1;padding:10px 0;font-size:14px;font-weight:800;font-family:'Nanum Gothic',sans-serif;border:none;border-radius:12px 12px 0 0;cursor:pointer;transition:background .2s,color .2s;}
+.ptab.on{background:#0d2d56;color:#f0c84a;}
+.ptab.off{background:rgba(255,255,255,.18);color:rgba(255,255,255,.8);}
+.ptab.off:hover{background:rgba(255,255,255,.28);}
+.passport-book{background:linear-gradient(160deg,#1a3a6b 0%,#0d2d56 100%);border-radius:0 0 18px 18px;padding:24px 26px 22px;box-shadow:-6px 0 0 #0d2245,0 20px 60px rgba(0,0,0,.5),inset 0 0 40px rgba(255,255,255,.03);position:relative;overflow:hidden;min-height:360px;}
+.passport-book::before{content:'';position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(to right,#0d2245,#1a3a6b);}
+.passport-book::after{content:'';position:absolute;inset:8px 8px 8px 14px;border:1.5px solid rgba(212,175,55,.2);border-radius:4px 14px 14px 4px;pointer-events:none;}
+.tab-panel{display:none;position:relative;z-index:1;}
+.tab-panel.active{display:block;}
+.passport-header{text-align:center;margin-bottom:16px;}
+.passport-emblem{font-size:36px;margin-bottom:2px;}
+.passport-country{font-size:10px;letter-spacing:3px;color:rgba(212,175,55,.9);font-weight:700;}
+.passport-title{font-size:18px;font-weight:800;color:#f0e8c8;letter-spacing:2px;}
+.passport-subtitle{font-size:9px;color:rgba(212,175,55,.7);letter-spacing:1.5px;}
+.photo-section{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;}
+.passport-photo{width:76px;height:92px;background:rgba(255,255,255,.08);border:2px solid rgba(212,175,55,.4);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:38px;flex-shrink:0;}
+.passport-info{flex:1;}
+.info-row{margin-bottom:7px;}
+.info-label{font-size:8px;letter-spacing:1.5px;color:rgba(212,175,55,.7);text-transform:uppercase;margin-bottom:1px;}
+.info-value{font-size:13px;font-weight:700;color:#f0e8c8;}
+.passport-divider{border:none;border-top:1px solid rgba(212,175,55,.2);margin:12px 0;}
+.mrz{font-family:'Courier New',monospace;font-size:8.5px;color:rgba(212,175,55,.45);letter-spacing:1px;line-height:1.6;word-break:break-all;}
+
+/* 도장 패널 */
+.stamp-panel-title{text-align:center;margin-bottom:14px;}
+.stamp-panel-title p{font-size:10px;color:rgba(212,175,55,.65);letter-spacing:2px;text-transform:uppercase;margin-bottom:2px;}
+.stamp-panel-title h3{font-size:15px;font-weight:800;color:#f0e8c8;letter-spacing:1px;}
+.stamp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.stamp-cell{background:rgba(255,255,255,.06);border:1.5px dashed rgba(212,175,55,.25);border-radius:12px;padding:12px 8px;text-align:center;transition:border-color .3s,background .3s;position:relative;overflow:hidden;}
+.stamp-cell.collected{background:rgba(212,175,55,.1);border:1.5px solid rgba(212,175,55,.45);}
+.stamp-cell.collected::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,rgba(212,175,55,.08),transparent 70%);}
+.stamp-icon{font-size:30px;margin-bottom:4px;opacity:.25;filter:grayscale(1);}
+.stamp-cell.collected .stamp-icon{opacity:1;filter:none;}
+.stamp-country-name{font-size:10px;font-weight:700;color:rgba(212,175,55,.5);margin-bottom:2px;}
+.stamp-cell.collected .stamp-country-name{color:rgba(212,175,55,.9);}
+.stamp-word{font-size:11px;font-weight:800;color:rgba(255,255,255,.25);font-family:'Courier New',monospace;}
+.stamp-cell.collected .stamp-word{color:#f0c84a;}
+.stamp-circle{position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:rgba(80,200,80,.8);display:none;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;}
+.stamp-cell.collected .stamp-circle{display:flex;}
+.stamp-date{font-size:8px;color:rgba(212,175,55,.5);margin-top:3px;}
+.stamp-cell.collected .stamp-date{color:rgba(212,175,55,.7);}
+.stamp-summary{margin-top:14px;background:rgba(0,0,0,.2);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;}
+.summary-bar-wrap{flex:1;background:rgba(255,255,255,.1);border-radius:20px;height:8px;overflow:hidden;}
+.summary-bar-fill{height:100%;background:linear-gradient(90deg,#d4af37,#f0c84a);border-radius:20px;transition:width .8s ease;}
+.summary-text{font-size:12px;font-weight:800;color:#f0c84a;white-space:nowrap;}
+
+.passport-actions{margin-top:18px;display:flex;flex-direction:column;gap:10px;}
+.checkin-btn{width:100%;padding:15px;font-size:17px;font-family:'Nanum Gothic',sans-serif;font-weight:800;background:linear-gradient(135deg,#d4af37,#f0c84a);color:#1a2a00;border:none;border-radius:12px;cursor:pointer;box-shadow:0 4px 16px rgba(212,175,55,.4);transition:transform .1s,box-shadow .2s;letter-spacing:1px;}
+.checkin-btn:hover{transform:translateY(-2px);}
+.logout-btn{display:block;margin:0 auto;background:none;border:none;font-size:12px;color:rgba(255,255,255,.55);cursor:pointer;font-family:'Nanum Gothic',sans-serif;text-decoration:underline;}
+.logout-btn:hover{color:rgba(255,255,255,.9);}
+
+/* ── 지도 ── */
+#map-screen{flex-direction:column;width:100%;min-height:100vh;padding:0;}
+.map-container{width:100%;max-width:900px;position:relative;}
+.map-header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:rgba(0,0,0,.35);backdrop-filter:blur(8px);border-radius:16px;margin-bottom:12px;}
+.map-header-left{display:flex;align-items:center;gap:10px;}
+.traveler-name{color:#f0e8c8;font-weight:800;font-size:16px;}
+.stamp-count-badge{background:rgba(212,175,55,.25);border:1px solid rgba(212,175,55,.5);color:#f0c84a;font-size:13px;font-weight:700;padding:4px 12px;border-radius:20px;}
+.back-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-family:'Nanum Gothic',sans-serif;font-size:13px;font-weight:700;padding:7px 14px;border-radius:10px;cursor:pointer;}
+.back-btn:hover{background:rgba(255,255,255,.25);}
+.map-svg-wrap{position:relative;background:linear-gradient(180deg,#1a6fa8 0%,#1d7dbf 60%,#1565a0 100%);border-radius:18px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.4);}
+.map-svg-wrap svg{display:block;width:100%;height:auto;}
+.country-marker{position:absolute;transform:translate(-50%,-50%);cursor:pointer;text-align:center;z-index:10;}
+.marker-btn{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;}
+.marker-icon{font-size:28px;line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));transition:transform .15s;}
+.marker-btn:hover .marker-icon{transform:scale(1.2);}
+.marker-label{font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8);white-space:nowrap;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px;}
+.marker-btn.done .marker-icon{filter:drop-shadow(0 2px 6px rgba(80,200,80,.7));}
+.marker-btn.locked{cursor:default;opacity:.5;}
+.marker-btn.locked .marker-icon{filter:grayscale(1) opacity(.6);}
+.marker-btn.current .marker-icon{animation:bounce .8s infinite alternate;}
+@keyframes bounce{from{transform:translateY(0);}to{transform:translateY(-6px);}}
+.progress-bar-wrap{background:rgba(0,0,0,.3);border-radius:20px;height:10px;margin-top:10px;overflow:hidden;}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,#d4af37,#f0c84a);border-radius:20px;transition:width .5s ease;}
+.complete-banner{display:none;background:linear-gradient(135deg,#d4af37,#f0c84a);border-radius:14px;padding:16px 20px;margin-top:12px;text-align:center;}
+.complete-banner.show{display:block;}
+.complete-banner p{font-size:16px;font-weight:800;color:#1a2a00;}
+
+/* ── 모달들 ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:#fff;border-radius:24px;padding:36px 32px;max-width:380px;width:90%;text-align:center;animation:popIn .3s cubic-bezier(.175,.885,.32,1.275);}
+@keyframes popIn{from{transform:scale(.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+.modal-flag{font-size:56px;margin-bottom:8px;}
+.modal-country{font-size:18px;font-weight:800;color:#1a3a6b;margin-bottom:4px;}
+.modal-hint{font-size:13px;color:#666;margin-bottom:20px;line-height:1.6;}
+.modal-input{width:100%;padding:13px 16px;font-size:17px;font-family:'Nanum Gothic',sans-serif;border:2px solid #d0d8e8;border-radius:12px;outline:none;text-align:center;margin-bottom:12px;color:#222;}
+.modal-input:focus{border-color:#0d5fa6;}
+.modal-submit{width:100%;padding:14px;font-size:16px;font-family:'Nanum Gothic',sans-serif;font-weight:800;background:linear-gradient(135deg,#1a3a6b,#0d5fa6);color:#fff;border:none;border-radius:12px;cursor:pointer;margin-bottom:10px;}
+.modal-close{background:none;border:none;font-size:13px;color:#999;cursor:pointer;font-family:'Nanum Gothic',sans-serif;}
+.modal-error{color:#e05555;font-size:13px;margin-bottom:8px;font-weight:700;display:none;}
+
+.stamp-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center;}
+.stamp-modal.open{display:flex;}
+.stamp-box{background:#fff;border-radius:24px;padding:40px 32px;max-width:360px;width:90%;text-align:center;animation:popIn .3s cubic-bezier(.175,.885,.32,1.275);}
+.stamp-emoji-big{font-size:80px;animation:stampDrop .5s cubic-bezier(.175,.885,.32,1.275) forwards;}
+@keyframes stampDrop{from{transform:scale(3) rotate(-15deg);opacity:0;}to{transform:scale(1) rotate(0deg);opacity:1;}}
+.stamp-title{font-size:22px;font-weight:800;color:#1a3a6b;margin:12px 0 6px;}
+.stamp-msg{font-size:13px;color:#555;margin-bottom:20px;line-height:1.7;white-space:pre-line;}
+.stamp-ok{padding:14px 32px;font-size:16px;font-family:'Nanum Gothic',sans-serif;font-weight:800;background:linear-gradient(135deg,#d4af37,#f0c84a);color:#1a2a00;border:none;border-radius:12px;cursor:pointer;}
+
+.complete-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:300;align-items:center;justify-content:center;}
+.complete-modal.open{display:flex;}
+.complete-box{background:linear-gradient(160deg,#1a3a6b,#0d2d56);border-radius:28px;padding:48px 36px;max-width:400px;width:92%;text-align:center;animation:popIn .4s cubic-bezier(.175,.885,.32,1.275);border:2px solid rgba(212,175,55,.4);}
+.confetti{font-size:48px;margin-bottom:8px;}
+.complete-box h2{font-size:24px;font-weight:800;color:#f0c84a;margin-bottom:8px;}
+.complete-box p{font-size:14px;color:#d0c8a0;line-height:1.8;margin-bottom:24px;}
+.all-stamps-row{display:flex;justify-content:center;gap:8px;font-size:28px;margin-bottom:24px;}
+.complete-confirm{padding:14px 32px;font-size:16px;font-family:'Nanum Gothic',sans-serif;font-weight:800;background:linear-gradient(135deg,#d4af37,#f0c84a);color:#1a2a00;border:none;border-radius:12px;cursor:pointer;}
+
+/* ── 관리 모달 ── */
+.mgmt-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:400;align-items:center;justify-content:center;}
+.mgmt-modal.open{display:flex;}
+.mgmt-box{background:#fff;border-radius:24px;padding:32px 28px;max-width:420px;width:92%;max-height:80vh;overflow-y:auto;animation:popIn .3s cubic-bezier(.175,.885,.32,1.275);}
+.mgmt-box h3{font-size:18px;font-weight:800;color:#1a3a6b;margin-bottom:4px;}
+.mgmt-box .mgmt-sub{font-size:13px;color:#888;margin-bottom:18px;}
+.student-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;margin-bottom:6px;background:#f8f9fc;}
+.student-row:hover{background:#f0f4ff;}
+.student-info{display:flex;flex-direction:column;gap:2px;}
+.student-name-txt{font-size:15px;font-weight:800;color:#1a3a6b;}
+.student-meta{font-size:11px;color:#888;}
+.student-actions{display:flex;gap:6px;}
+.load-btn{padding:6px 14px;font-size:12px;font-weight:800;font-family:'Nanum Gothic',sans-serif;background:linear-gradient(135deg,#1a3a6b,#0d5fa6);color:#fff;border:none;border-radius:8px;cursor:pointer;}
+.del-btn{padding:6px 10px;font-size:12px;font-weight:800;font-family:'Nanum Gothic',sans-serif;background:#ffe8e8;color:#c0392b;border:none;border-radius:8px;cursor:pointer;}
+.mgmt-empty{text-align:center;padding:24px;color:#aaa;font-size:14px;}
+.mgmt-close{display:block;margin:16px auto 0;background:none;border:none;font-size:13px;color:#999;cursor:pointer;font-family:'Nanum Gothic',sans-serif;text-decoration:underline;}
+
+@keyframes fadeInUp{from{opacity:0;transform:translateY(30px);}to{opacity:1;transform:translateY(0);}}
+.animate-in{animation:fadeInUp .5s ease forwards;}
+</style>
+</head>
+<body>
+
+<!-- 화면 1: 이름 입력 -->
+<div id="input-screen" class="screen active">
+  <div class="input-card">
+    <div class="globe-icon">🌏</div>
+    <h1>김치, 치즈, 카프카!<br>세계 여행 프로그램</h1>
+    <p>할아버지와 함께 떠나는 동네 세계여행 🗺️</p>
+    <label class="input-label" for="name-input">✏️ 이름을 입력하세요</label>
+    <div class="autocomplete-wrap">
+      <input type="text" id="name-input" placeholder="예) 홍길동" maxlength="10" autocomplete="off">
+      <div id="name-suggestions"></div>
+    </div>
+    <div class="saved-notice" id="saved-notice">💾 저장된 여행 기록을 불러옵니다!</div>
+    <button class="primary-btn" onclick="enterWithName()">🛂 여행 시작!</button>
+    <button class="manage-btn" onclick="openMgmt()">👥 저장된 학생 목록 보기</button>
+  </div>
+</div>
+
+<!-- 화면 2: 여권 -->
+<div id="passport-screen" class="screen">
+  <div class="passport-outer">
+    <div class="passport-tabs">
+      <button class="ptab on" id="tab-info-btn" onclick="switchTab('info')">🪪 신상정보</button>
+      <button class="ptab off" id="tab-stamp-btn" onclick="switchTab('stamp')">🔖 도장 모아보기</button>
+    </div>
+    <div class="passport-book">
+      <div class="tab-panel active" id="panel-info">
+        <div class="passport-header">
+          <div class="passport-emblem">📷</div>
+          <div class="passport-country">동네 세계여행단</div>
+          <div class="passport-title">PASSPORT</div>
+          <div class="passport-subtitle">여 &nbsp; 권</div>
+        </div>
+        <div class="photo-section">
+          <div class="passport-photo">🧒</div>
+          <div class="passport-info">
+            <div class="info-row"><div class="info-label">성명 / Name</div><div class="info-value" id="p-name">—</div></div>
+            <div class="info-row"><div class="info-label">여권번호 / No.</div><div class="info-value" id="p-number">—</div></div>
+            <div class="info-row"><div class="info-label">발급일 / Issue Date</div><div class="info-value" id="p-date">—</div></div>
+            <div class="info-row"><div class="info-label">임무 / Mission</div><div class="info-value">세계 사진 수집가</div></div>
+            <div class="info-row"><div class="info-label">도장 / Stamps</div><div class="info-value" id="p-stamps-count">0 / 6</div></div>
+          </div>
+        </div>
+        <hr class="passport-divider">
+        <div class="mrz" id="p-mrz">P&lt;KOR&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;<br>XXXXXXXXXXXX&lt;KOR&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
+      </div>
+      <div class="tab-panel" id="panel-stamp">
+        <div class="stamp-panel-title">
+          <p>Stamp Collection</p>
+          <h3>📮 도장 모아보기</h3>
+        </div>
+        <div class="stamp-grid" id="stamp-grid"></div>
+        <div class="stamp-summary">
+          <div class="summary-bar-wrap"><div class="summary-bar-fill" id="summary-bar" style="width:0%"></div></div>
+          <span class="summary-text" id="summary-text">0 / 6 완료</span>
+        </div>
+      </div>
+    </div>
+    <div class="passport-actions">
+      <button class="checkin-btn" onclick="goToMap()">✈️ 체크인 &nbsp;→&nbsp; 세계 지도로!</button>
+      <button class="logout-btn" onclick="logout()">↩ 다른 학생으로 전환</button>
+    </div>
+  </div>
+</div>
+
+<!-- 화면 3: 세계 지도 -->
+<div id="map-screen" class="screen">
+  <div class="map-container">
+    <div class="map-header">
+      <div class="map-header-left">
+        <span style="font-size:24px;">🌏</span>
+        <span class="traveler-name" id="map-traveler-name">여행자</span>
+      </div>
+      <span class="stamp-count-badge" id="map-stamp-count">도장 0 / 6</span>
+      <button class="back-btn" onclick="showScreen('passport-screen')">← 여권 보기</button>
+    </div>
+    <div class="map-svg-wrap">
+      <svg viewBox="0 0 900 500" xmlns="http://www.w3.org/2000/svg">
+        <rect width="900" height="500" fill="#1a7abf"/>
+        <path d="M0 480 Q225 460 450 480 Q675 500 900 480 L900 500 L0 500Z" fill="rgba(255,255,255,.05)"/>
+        <path d="M60,60 L220,50 L260,100 L240,160 L200,200 L160,230 L100,240 L60,200 L30,140 Z" fill="#4caf7d" opacity=".85"/>
+        <path d="M160,250 L220,240 L250,280 L240,360 L200,420 L160,440 L130,400 L120,320 L140,270 Z" fill="#4caf7d" opacity=".85"/>
+        <path d="M390,50 L470,45 L500,80 L490,120 L450,140 L410,130 L380,100 Z" fill="#4caf7d" opacity=".85"/>
+        <path d="M400,150 L480,140 L510,180 L520,270 L500,360 L460,400 L420,390 L390,330 L380,230 L390,170 Z" fill="#4caf7d" opacity=".85"/>
+        <path d="M490,30 L750,20 L820,60 L830,110 L760,120 L680,100 L580,110 L510,90 L490,60 Z" fill="#4caf7d" opacity=".85"/>
+        <path d="M640,110 L780,100 L830,140 L840,200 L800,240 L740,250 L680,230 L640,190 L620,150 Z" fill="#4caf7d" opacity=".85"/>
+        <path d="M700,250 L760,240 L800,270 L790,310 L750,320 L710,300 Z" fill="#4caf7d" opacity=".85"/>
+        <path d="M580,150 L640,140 L660,180 L650,240 L610,270 L580,240 L560,190 Z" fill="#4caf7d" opacity=".85"/>
+        <path d="M730,330 L820,320 L850,360 L840,410 L790,420 L740,400 L720,370 Z" fill="#4caf7d" opacity=".85"/>
+        <ellipse cx="830" cy="160" rx="18" ry="30" fill="#4caf7d" opacity=".85" transform="rotate(-20,830,160)"/>
+        <ellipse cx="475" cy="38" rx="20" ry="10" fill="#5dba8e" opacity=".5"/>
+        <circle cx="95" cy="280" r="10" fill="#4caf7d" opacity=".85"/>
+        <circle cx="108" cy="285" r="7" fill="#4caf7d" opacity=".85"/>
+        <line x1="0" y1="250" x2="900" y2="250" stroke="rgba(255,255,255,.1)" stroke-width="1" stroke-dasharray="6,6"/>
+        <line x1="450" y1="0" x2="450" y2="500" stroke="rgba(255,255,255,.1)" stroke-width="1" stroke-dasharray="6,6"/>
+        <text x="450" y="490" text-anchor="middle" font-family="Nanum Gothic,sans-serif" font-size="11" fill="rgba(255,255,255,.4)">동네 세계여행 지도</text>
+      </svg>
+      <div class="country-marker" style="left:75%;top:46%;"><button class="marker-btn" onclick="openModal('china')"><span class="marker-icon" id="icon-china">📷</span><span class="marker-label">🇨🇳 중국</span></button></div>
+      <div class="country-marker" style="left:47%;top:28%;"><button class="marker-btn" onclick="openModal('france')"><span class="marker-icon" id="icon-france">📷</span><span class="marker-label">🇫🇷 프랑스</span></button></div>
+      <div class="country-marker" style="left:12%;top:57%;"><button class="marker-btn" onclick="openModal('hawaii')"><span class="marker-icon" id="icon-hawaii">📷</span><span class="marker-label">🌺 하와이</span></button></div>
+      <div class="country-marker" style="left:50%;top:13%;"><button class="marker-btn" onclick="openModal('finland')"><span class="marker-icon" id="icon-finland">📷</span><span class="marker-label">🇫🇮 핀란드</span></button></div>
+      <div class="country-marker" style="left:85%;top:37%;"><button class="marker-btn" onclick="openModal('japan')"><span class="marker-icon" id="icon-japan">📷</span><span class="marker-label">🇯🇵 일본</span></button></div>
+      <div class="country-marker" style="left:80%;top:42%;"><button class="marker-btn" onclick="openModal('korea')"><span class="marker-icon" id="icon-korea">📷</span><span class="marker-label">🇰🇷 한국</span></button></div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="complete-banner" id="complete-banner"><p>🎉 세계여행 완료! 여권의 도장 모아보기를 확인해 보세요! 🎉</p></div>
+    <p style="text-align:center;color:rgba(255,255,255,.65);font-size:12px;margin-top:8px;">📖 이야기 순서대로 나라를 방문하세요 &nbsp;|&nbsp; 책을 읽고 암호를 찾아보세요!</p>
+  </div>
+</div>
+
+<!-- 암호 모달 -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-flag" id="modal-flag">🌍</div>
+    <div class="modal-country" id="modal-country">나라 이름</div>
+    <div class="modal-hint" id="modal-hint">책을 읽고 암호를 찾아보세요!</div>
+    <div class="modal-error" id="modal-error">❌ 틀렸어요! 책에서 다시 찾아보세요.</div>
+    <input type="text" class="modal-input" id="modal-input" placeholder="암호를 입력하세요">
+    <button class="modal-submit" onclick="checkPassword()">📸 찰칵!</button><br>
+    <button class="modal-close" onclick="closeModal()">✕ 닫기</button>
+  </div>
+</div>
+
+<!-- 도장 성공 모달 -->
+<div class="stamp-modal" id="stamp-modal">
+  <div class="stamp-box">
+    <div class="stamp-emoji-big" id="stamp-emoji-big">✅</div>
+    <div class="stamp-title" id="stamp-title-modal">미션 클리어!</div>
+    <div class="stamp-msg" id="stamp-msg-modal">도장이 찍혔어요!</div>
+    <button class="stamp-ok" onclick="closeStampModal()">계속 여행하기 ➡️</button>
+  </div>
+</div>
+
+<!-- 전체 완료 모달 -->
+<div class="complete-modal" id="complete-modal">
+  <div class="complete-box">
+    <div class="confetti">🎊</div>
+    <h2>세계여행 완료!</h2>
+    <p>할아버지와 함께한 동네 세계여행을<br>모두 마쳤어요!<br>여권에 도장이 가득 찍혔답니다. 📮</p>
+    <div class="all-stamps-row" id="all-stamps-row"></div>
+    <button class="complete-confirm" onclick="closeCompleteModal()">🎉 여권에서 도장 확인하기!</button>
+  </div>
+</div>
+
+<!-- 학생 관리 모달 -->
+<div class="mgmt-modal" id="mgmt-modal">
+  <div class="mgmt-box">
+    <h3>👥 저장된 학생 목록</h3>
+    <p class="mgmt-sub">이 기기에 저장된 여행 기록입니다.</p>
+    <div id="student-list"></div>
+    <button class="mgmt-close" onclick="closeMgmt()">✕ 닫기</button>
+  </div>
+</div>
+
+<script>
+const COUNTRIES = [
+  {id:'china',   name:'중국',   flag:'🇨🇳', order:0, hint:'아린다네 집에서 사진을 찍을 때 하는 말은?',                      answers:['치에즈'],   stamp:'🥟', word:'치에즈',   successMsg:'중국 도장 획득!\n"치에즈!" — 중국어로 가지(茄子)라는 뜻이에요.'},
+  {id:'france',  name:'프랑스', flag:'🇫🇷', order:1, hint:'도미니끄 아저씨의 나라에서 사진 찍을 때 하는 말은?',              answers:['위스띠띠'], stamp:'🥐', word:'위스띠띠', successMsg:'프랑스 도장 획득!\n"위스띠띠!" — 비단원숭이라는 뜻이에요.'},
+  {id:'hawaii',  name:'하와이', flag:'🌺',  order:2, hint:'우디 삼촌과 라니 숙모의 나라에서 사진 찍을 때 하는 손 인사는?', answers:['샤카'],     stamp:'🌺', word:'샤카',     successMsg:'하와이 도장 획득!\n"샤카!" — 느긋하고 여유롭게 지내라는 인사예요.'},
+  {id:'finland', name:'핀란드', flag:'🇫🇮', order:3, hint:'사가의 엄마 안느 아줌마의 나라에서 사진 찍을 때 하는 말은?',     answers:['무이꾸'],   stamp:'🐟', word:'무이꾸',   successMsg:'핀란드 도장 획득!\n"무이꾸!" — 핀란드 사람들이 즐겨 먹는 생선 이름이에요.'},
+  {id:'japan',   name:'일본',   flag:'🇯🇵', order:4, hint:'사오리 언니의 나라에서 사진 찍을 때 하는 말은?',                 answers:['니이'],     stamp:'🌸', word:'니이',     successMsg:'일본 도장 획득!\n"니이!" — 일본어로 숫자 2라는 뜻이에요.'},
+  {id:'korea',   name:'한국',   flag:'🇰🇷', order:5, hint:'우리나라에서 사진 찍을 때 하는 말은?',                           answers:['김치'],     stamp:'🥢', word:'김치',     successMsg:'한국 도장 획득!\n"김치!" — 세계 여행의 마지막 기념사진이에요!'}
+];
+
+// ══════════════════════════════
+//  스토리지 키 관리
+//  구조: kcl_student_[이름] = { pno, pdate, stamps:[], stampDates:{} }
+//        kcl_current = 현재 로그인된 이름
+// ══════════════════════════════
+const PREFIX = 'kcl_student_';
+const KEY_CURRENT = 'kcl_current';
+
+function storageKey(name){ return PREFIX + name; }
+function getAllStudents(){
+  const result = [];
+  for(let i=0;i<localStorage.length;i++){
+    const k = localStorage.key(i);
+    if(k && k.startsWith(PREFIX)){
+      const name = k.slice(PREFIX.length);
+      try{ result.push({name, data: JSON.parse(localStorage.getItem(k))}); }catch(e){}
+    }
+  }
+  result.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  return result;
+}
+function loadStudent(name){ 
+  const raw = localStorage.getItem(storageKey(name));
+  return raw ? JSON.parse(raw) : null;
+}
+function saveStudent(name, data){ localStorage.setItem(storageKey(name), JSON.stringify(data)); }
+function deleteStudent(name){ localStorage.removeItem(storageKey(name)); if(localStorage.getItem(KEY_CURRENT)===name) localStorage.removeItem(KEY_CURRENT); }
+function currentName(){ return localStorage.getItem(KEY_CURRENT)||''; }
+
+// 현재 학생 데이터 단축 접근
+function curData(){ return loadStudent(currentName()); }
+function getStamps(){ return (curData()||{}).stamps||[]; }
+function getStampDates(){ return (curData()||{}).stampDates||{}; }
+function saveStamps(arr){
+  const d=curData(); if(!d) return;
+  d.stamps=arr; saveStudent(currentName(),d);
+}
+function saveStampDate(id){
+  const d=curData(); if(!d) return;
+  if(!d.stampDates) d.stampDates={};
+  d.stampDates[id]=today(); saveStudent(currentName(),d);
+}
+
+// ══════════════════════════════
+//  유틸
+// ══════════════════════════════
+function today(){const d=new Date();return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0');}
+function randomPassportNo(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';return L[Math.floor(Math.random()*L.length)]+L[Math.floor(Math.random()*L.length)]+String(Math.floor(Math.random()*9000000)+1000000);}
+
+let currentModalId = null;
+
+// ══════════════════════════════
+//  입력 화면 자동완성
+// ══════════════════════════════
+function setupAutocomplete(){
+  const inp = document.getElementById('name-input');
+  const box = document.getElementById('name-suggestions');
+  const notice = document.getElementById('saved-notice');
+
+  inp.addEventListener('input', ()=>{
+    const val = inp.value.trim();
+    notice.style.display='none';
+    if(!val){ box.style.display='none'; return; }
+    const students = getAllStudents().filter(s=>s.name.includes(val));
+    if(students.length===0){ box.style.display='none'; return; }
+    box.innerHTML = students.map(s=>{
+      const cnt = (s.data.stamps||[]).length;
+      const badge = cnt===6 ? `<span class="suggest-badge done">완료 🎉</span>` : `<span class="suggest-badge">도장 ${cnt}/6</span>`;
+      return `<div class="suggest-item" onclick="selectSuggest('${s.name}')"><span>${s.name}</span>${badge}</div>`;
+    }).join('');
+    box.style.display='block';
+  });
+
+  inp.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ box.style.display='none'; enterWithName(); }
+    if(e.key==='Escape') box.style.display='none';
+  });
+
+  // 이름 바꿀 때 저장 여부 표시
+  inp.addEventListener('change', ()=>{
+    const val = inp.value.trim();
+    if(val && loadStudent(val)){ notice.style.display='block'; }
+    else{ notice.style.display='none'; }
+  });
+
+  document.addEventListener('click', e=>{
+    if(!e.target.closest('.autocomplete-wrap')) box.style.display='none';
+  });
+}
+
+function selectSuggest(name){
+  document.getElementById('name-input').value = name;
+  document.getElementById('name-suggestions').style.display='none';
+  document.getElementById('saved-notice').style.display='block';
+}
+
+// ══════════════════════════════
+//  이름으로 입장
+// ══════════════════════════════
+function enterWithName(){
+  const name = document.getElementById('name-input').value.trim();
+  if(!name){ alert('✏️ 이름을 입력해 주세요!'); return; }
+  let data = loadStudent(name);
+  if(!data){
+    // 신규 학생
+    data = { pno: randomPassportNo(), pdate: today(), stamps:[], stampDates:{} };
+    saveStudent(name, data);
+  }
+  localStorage.setItem(KEY_CURRENT, name);
+  renderPassport(name, data);
+  showScreen('passport-screen');
+}
+
+function logout(){
+  localStorage.removeItem(KEY_CURRENT);
+  document.getElementById('name-input').value='';
+  document.getElementById('saved-notice').style.display='none';
+  showScreen('input-screen');
+}
+
+// ══════════════════════════════
+//  화면 전환
+// ══════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='map-screen') renderMap();
+  if(id==='passport-screen'){ renderPassport(currentName(), curData()); }
+}
+
+function switchTab(t){
+  document.getElementById('tab-info-btn').className='ptab '+(t==='info'?'on':'off');
+  document.getElementById('tab-stamp-btn').className='ptab '+(t==='stamp'?'on':'off');
+  document.getElementById('panel-info').classList.toggle('active', t==='info');
+  document.getElementById('panel-stamp').classList.toggle('active', t==='stamp');
+  if(t==='stamp') renderStampGrid();
+}
+
+function goToMap(){ showScreen('map-screen'); }
+
+// ══════════════════════════════
+//  여권 렌더링
+// ══════════════════════════════
+function renderPassport(name, data){
+  if(!data) return;
+  document.getElementById('p-name').textContent = name;
+  document.getElementById('p-number').textContent = data.pno;
+  document.getElementById('p-date').textContent = data.pdate;
+  document.getElementById('p-stamps-count').textContent = (data.stamps||[]).length + ' / 6';
+  const wrap = document.querySelector('.passport-outer');
+  wrap.classList.remove('animate-in'); void wrap.offsetWidth; wrap.classList.add('animate-in');
+}
+
+// ══════════════════════════════
+//  도장 그리드
+// ══════════════════════════════
+function renderStampGrid(){
+  const stamps = getStamps();
+  const dates  = getStampDates();
+  const grid = document.getElementById('stamp-grid');
+  grid.innerHTML = '';
+  COUNTRIES.forEach(c=>{
+    const collected = stamps.includes(c.id);
+    const cell = document.createElement('div');
+    cell.className = 'stamp-cell'+(collected?' collected':'');
+    cell.innerHTML = `
+      <div class="stamp-circle">✓</div>
+      <div class="stamp-icon">${c.stamp}</div>
+      <div class="stamp-country-name">${c.flag} ${c.name}</div>
+      <div class="stamp-word">${collected?'"'+c.word+'"':'???'}</div>
+      <div class="stamp-date">${collected?(dates[c.id]||''):'미방문'}</div>`;
+    grid.appendChild(cell);
+  });
+  const pct = stamps.length/6*100;
+  document.getElementById('summary-bar').style.width = pct+'%';
+  document.getElementById('summary-text').textContent = stamps.length+' / 6 완료';
+}
+
+// ══════════════════════════════
+//  지도
+// ══════════════════════════════
+function renderMap(){
+  const stamps = getStamps();
+  const name   = currentName();
+  document.getElementById('map-traveler-name').textContent = name+'의 여행';
+  document.getElementById('map-stamp-count').textContent = '도장 '+stamps.length+' / 6';
+  document.getElementById('progress-fill').style.width = (stamps.length/6*100)+'%';
+  document.getElementById('complete-banner').classList.toggle('show', stamps.length===6);
+  COUNTRIES.forEach(c=>{
+    const btn  = document.querySelector('#marker-'+c.id+' .marker-btn')||document.querySelectorAll('.country-marker')[c.order].querySelector('.marker-btn');
+    const icon = document.getElementById('icon-'+c.id);
+    if(!btn||!icon) return;
+    if(stamps.includes(c.id)){
+      btn.className='marker-btn done'; icon.textContent=c.stamp;
+    } else {
+      const prevDone = c.order===0||stamps.includes(COUNTRIES[c.order-1].id);
+      if(prevDone){ btn.className='marker-btn current'; icon.textContent='📷'; }
+      else { btn.className='marker-btn locked'; icon.textContent='🔒'; }
+    }
+  });
+}
+
+// ══════════════════════════════
+//  암호 모달
+// ══════════════════════════════
+function openModal(id){
+  const stamps = getStamps();
+  const c = COUNTRIES.find(x=>x.id===id);
+  if(!c||stamps.includes(id)) return;
+  const prevDone = c.order===0||stamps.includes(COUNTRIES[c.order-1].id);
+  if(!prevDone){ alert('📖 앞 나라를 먼저 방문해야 해요!\n이야기 순서대로 방문해 보세요.'); return; }
+  currentModalId = id;
+  document.getElementById('modal-flag').textContent = c.flag;
+  document.getElementById('modal-country').textContent = c.name+' 도착!';
+  document.getElementById('modal-hint').textContent = '🔑 암호 힌트: '+c.hint;
+  document.getElementById('modal-input').value = '';
+  document.getElementById('modal-error').style.display = 'none';
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-input').focus(),200);
+}
+function closeModal(){ document.getElementById('modal-overlay').classList.remove('open'); currentModalId=null; }
+function checkPassword(){
+  if(!currentModalId) return;
+  const c   = COUNTRIES.find(x=>x.id===currentModalId);
+  const val = document.getElementById('modal-input').value.trim();
+  if(c.answers.some(a=>a===val)){
+    const stamps = getStamps();
+    if(!stamps.includes(c.id)){ stamps.push(c.id); saveStamps(stamps); saveStampDate(c.id); }
+    closeModal();
+    showStampModal(c, getStamps().length);
+  } else {
+    document.getElementById('modal-error').style.display='block';
+    document.getElementById('modal-input').value='';
+    document.getElementById('modal-input').focus();
+    document.getElementById('modal-input').style.borderColor='#e05555';
+    setTimeout(()=>document.getElementById('modal-input').style.borderColor='',1200);
+  }
+}
+
+// ══════════════════════════════
+//  도장 성공 모달
+// ══════════════════════════════
+function showStampModal(c, newTotal){
+  document.getElementById('stamp-emoji-big').textContent = c.stamp;
+  document.getElementById('stamp-title-modal').textContent = c.name+' 미션 클리어! 🎉';
+  document.getElementById('stamp-msg-modal').textContent = c.successMsg;
+  document.getElementById('stamp-modal').classList.add('open');
+  if(newTotal===6) setTimeout(()=>{ document.getElementById('stamp-modal').classList.remove('open'); showCompleteModal(); },2200);
+}
+function closeStampModal(){ document.getElementById('stamp-modal').classList.remove('open'); renderMap(); }
+
+function showCompleteModal(){
+  document.getElementById('all-stamps-row').innerHTML = COUNTRIES.map(c=>c.stamp).join('');
+  document.getElementById('complete-modal').classList.add('open');
+}
+function closeCompleteModal(){
+  document.getElementById('complete-modal').classList.remove('open');
+  showScreen('passport-screen');
+  switchTab('stamp');
+}
+
+// ══════════════════════════════
+//  학생 관리 모달
+// ══════════════════════════════
+function openMgmt(){
+  renderStudentList();
+  document.getElementById('mgmt-modal').classList.add('open');
+}
+function closeMgmt(){ document.getElementById('mgmt-modal').classList.remove('open'); }
+function renderStudentList(){
+  const students = getAllStudents();
+  const list = document.getElementById('student-list');
+  if(students.length===0){
+    list.innerHTML='<div class="mgmt-empty">아직 저장된 학생이 없어요.</div>';
+    return;
+  }
+  list.innerHTML = students.map(s=>{
+    const cnt = (s.data.stamps||[]).length;
+    const bar = '🟡'.repeat(cnt)+'⬜'.repeat(6-cnt);
+    return `
+    <div class="student-row">
+      <div class="student-info">
+        <span class="student-name-txt">🧒 ${s.name}</span>
+        <span class="student-meta">${bar} &nbsp; ${cnt}/6 완료 &nbsp;·&nbsp; ${s.data.pdate}</span>
+      </div>
+      <div class="student-actions">
+        <button class="load-btn" onclick="loadFromMgmt('${s.name}')">입장</button>
+        <button class="del-btn" onclick="deleteFromMgmt('${s.name}')">삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function loadFromMgmt(name){
+  closeMgmt();
+  document.getElementById('name-input').value = name;
+  enterWithName();
+}
+function deleteFromMgmt(name){
+  if(!confirm(`'${name}' 학생의 기록을 삭제할까요?\n(도장 기록이 모두 사라집니다)`)) return;
+  deleteStudent(name);
+  renderStudentList();
+}
+
+// ══════════════════════════════
+//  자동 복원
+// ══════════════════════════════
+window.addEventListener('DOMContentLoaded', ()=>{
+  setupAutocomplete();
+  const name = currentName();
+  if(name){
+    const data = loadStudent(name);
+    if(data){ renderPassport(name, data); showScreen('passport-screen'); return; }
+  }
+  showScreen('input-screen');
+  document.getElementById('modal-input').addEventListener('keydown', e=>{ if(e.key==='Enter') checkPassword(); });
+});
+</script>
+</body>
+</html>
